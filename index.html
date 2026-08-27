@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OuO Shadowing v3 — YouTube / Bilibili</title>
+<style>
+:root{
+  --bg:#0a0a0c;--panel:#121216;--panel2:#19191f;--line:#2b2b33;
+  --text:#f4f4f5;--muted:#9f9fa9;--accent:#ff7a45;--bili:#fb7299;--yt:#ff3b30;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.top{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:12px 16px;background:#0a0a0cf2;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)
+}
+.logo{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,var(--accent),#ffb18c);color:#111;font-weight:900}
+.brand{font-weight:850}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:600;margin-top:2px}
+.badges{margin-left:auto;display:flex;gap:6px}
+.badge{border:1px solid var(--line);border-radius:999px;padding:5px 8px;color:var(--muted);font-size:11px}
+.badge.yt{border-color:#ff3b3055;color:#ff8b85}.badge.bili{border-color:#fb729955;color:#ff9ab7}
+
+.main{
+  height:calc(100vh - 60px);padding:13px;display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(370px,.9fr);gap:13px
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:0}
+.left{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.source{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:9px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.url{
+  width:100%;background:#0c0c10;color:var(--text);border:1px solid var(--line);
+  padding:11px 12px;border-radius:11px;outline:none
+}
+.url:focus,textarea:focus,.search input:focus{border-color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 11px}
+.btn:hover{background:#202027;border-color:#42424c}
+.btn.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:800}
+.btn.active{border-color:var(--accent);box-shadow:0 0 0 2px #ff7a4524}
+.file input{display:none}
+.sourceHint{font-size:11px;color:var(--muted);line-height:1.5}
+
+.playerWrap{position:relative;background:#000;display:grid;place-items:center;min-height:0}
+.playerSlot{width:100%;height:100%;min-height:330px;display:none}
+#localVideo{width:100%;height:100%;object-fit:contain;background:#000}
+#ytPlayer,#biliFrame{width:100%;height:100%;border:0}
+.empty{position:absolute;text-align:center;color:var(--muted);line-height:1.7;padding:25px;max-width:520px}
+.empty b{display:block;color:var(--text);font-size:20px;margin-bottom:5px}
+.caption{
+  display:none;position:absolute;left:14px;right:14px;bottom:14px;
+  padding:11px 13px;border-radius:13px;background:#101014e9;border:1px solid var(--line);
+  backdrop-filter:blur(10px);box-shadow:0 10px 30px #0008
+}
+.caption.show{display:block}.caption .t{font-size:16px;font-weight:800;line-height:1.45}.caption .m{font-size:11px;color:var(--muted);margin-top:5px}
+
+.controls{padding:10px 11px;border-top:1px solid var(--line);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:25px;background:var(--line);margin:0 2px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px}
+.platformNote{width:100%;font-size:11px;color:var(--muted);padding-top:2px}
+.platformNote strong{color:#ddd}
+
+.right{display:grid;grid-template-rows:auto auto auto 1fr auto}
+.head{display:flex;gap:8px;align-items:center;padding:13px 13px 8px}.head h2{font-size:17px;margin:0}.count{margin-left:auto;color:var(--muted);font-size:11px}
+.import{padding:0 12px 8px}
+.import summary{cursor:pointer;color:#ddd;font-weight:650;font-size:13px}
+.import details[open] summary{color:var(--accent);margin-bottom:8px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tab{border:1px solid var(--line);background:#16161b;color:var(--muted);border-radius:8px;padding:7px 9px;font-size:12px}
+.tab.on{color:var(--text);border-color:#484852;background:#202026}
+textarea{
+  width:100%;min-height:145px;resize:vertical;border:1px solid var(--line);background:#0c0c10;color:var(--text);
+  padding:10px;border-radius:10px;outline:none;line-height:1.5;font-family:inherit
+}
+.smallHint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:6px}
+.search{padding:0 12px 9px}.search input{width:100%;border:1px solid var(--line);background:#0c0c10;color:var(--text);padding:9px 10px;border-radius:10px;outline:none}
+.transcript{overflow:auto;padding:0 8px 12px}
+.cue{display:grid;grid-template-columns:52px 1fr 34px;gap:9px;align-items:start;padding:10px;border:1px solid transparent;border-radius:11px}
+.cue:hover{background:#19191f}.cue.active{background:#ff7a4514;border-color:#ff7a4545}
+.time{color:#71717a;font-size:11px;padding-top:4px;font-variant-numeric:tabular-nums}.text{line-height:1.5;cursor:pointer}.star{border:0;background:transparent;color:#5f5f68;font-size:18px}.star.on{color:#facc15}
+.emptyTx{text-align:center;color:var(--muted);padding:28px 18px;line-height:1.7}
+.footer{border-top:1px solid var(--line);padding:9px 12px;color:var(--muted);font-size:11px;line-height:1.5}
+
+.toast{position:fixed;left:50%;bottom:20px;z-index:99;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+  background:#27272e;border:1px solid #45454f;padding:10px 14px;border-radius:10px;transition:.18s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){
+  .main{height:auto;grid-template-columns:1fr}.left{min-height:72vh}.right{min-height:72vh}.badges{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">O</div>
+  <div class="brand">OuO Shadowing v3<small>YouTube × Bilibili × 本機影片｜逐句跟讀</small></div>
+  <div class="badges"><span class="badge yt">YouTube</span><span class="badge bili">Bilibili</span></div>
+</header>
+
+<main class="main">
+<section class="card left">
+  <div class="source">
+    <div class="row">
+      <div class="grow"><input id="videoUrl" class="url" placeholder="貼 YouTube 或 Bilibili 完整影片網址"></div>
+      <button id="loadUrl" class="btn primary">▶ 載入影片</button>
+    </div>
+    <div class="row">
+      <span style="font-size:11px;color:var(--muted)">也可以：</span>
+      <label class="btn file">🎬 選本機影片<input id="videoInput" type="file" accept="video/*"></label>
+      <label class="btn file">📝 載入 SRT / VTT<input id="subtitleInput" type="file" accept=".srt,.vtt,text/vtt"></label>
+    </div>
+    <div class="sourceHint">
+      Bilibili 建議貼 <b>www.bilibili.com/video/BV...</b> 的完整網址；短網址 b23.tv 可能無法在離線網頁中自動解析。
+    </div>
+  </div>
+
+  <div class="playerWrap">
+    <div id="localSlot" class="playerSlot"><video id="localVideo" controls playsinline></video></div>
+    <div id="ytSlot" class="playerSlot"><div id="ytPlayer"></div></div>
+    <div id="biliSlot" class="playerSlot"><iframe id="biliFrame" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+
+    <div id="empty" class="empty">
+      <b>直接貼網址，不需要自己有影片檔。</b>
+      YouTube：完整影片網址。<br>
+      Bilibili：包含 BV 號的完整影片網址。
+    </div>
+
+    <div id="caption" class="caption">
+      <div id="capText" class="t"></div><div id="capMeta" class="m"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="prev" class="btn">⏮ 上一句</button>
+    <button id="replay" class="btn">↺ 重播此句</button>
+    <button id="next" class="btn">下一句 ⏭</button>
+    <button id="loop" class="btn">🔁 單句循環</button>
+    <div class="sep"></div>
+    <button id="showCap" class="btn active">👁 字幕顯示</button>
+    <span style="margin-left:auto;color:var(--muted);font-size:11px">速度</span>
+    <select id="speed">
+      <option value=".5">0.5×</option><option value=".75">0.75×</option><option value=".9">0.9×</option>
+      <option value="1" selected>1.0×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+    </select>
+    <div id="platformNote" class="platformNote"><strong>提示：</strong>載入影片後，這裡會顯示平台操作說明。</div>
+  </div>
+</section>
+
+<aside class="card right">
+  <div class="head"><h2>Clickable Subtitles</h2><div id="count" class="count">0 句</div></div>
+
+  <div class="import">
+    <details open>
+      <summary>① 貼字幕 / Transcript</summary>
+      <div class="tabs">
+        <button class="tab on" data-kind="auto">自動判斷</button>
+        <button class="tab" data-kind="timestamp">時間碼文字</button>
+        <button class="tab" data-kind="srt">SRT / VTT 文字</button>
+      </div>
+      <textarea id="pasteBox" placeholder="例如：
+
+0:00
+Hey, how are you?
+
+0:03
+I'm doing pretty well.
+
+0:06
+What have you been up to?"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="parsePaste" class="btn primary">② 變成可點字幕</button>
+        <button id="demo" class="btn">✨ 示範</button>
+      </div>
+      <div class="smallHint">
+        YouTube 可從「Show transcript / 顯示轉錄稿」複製有時間碼的文字。<br>
+        Bilibili 若你有字幕文字或 SRT/VTT，也可直接貼入或載入檔案。
+      </div>
+    </details>
+  </div>
+
+  <div class="search"><input id="search" placeholder="搜尋字幕，例如 actually / I think..."></div>
+  <div id="transcript" class="transcript">
+    <div class="emptyTx">字幕匯入後，點右邊任一句，就會跳到那一句。<br><br>⭐ 可以收藏常用句。</div>
+  </div>
+
+  <div class="footer">
+    YouTube 模式支援精準跳句、速度與單句循環。Bilibili 因播放器跨網站限制，v3 以「重新載入到該時間點」實作跳句；循環是近似模式，速度請直接在 Bilibili 播放器裡調整。
+  </div>
+</aside>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const $=id=>document.getElementById(id);
+  const video=$('localVideo'), biliFrame=$('biliFrame'), transcript=$('transcript'), toast=$('toast');
+  let cues=[],active=-1,loop=false,captions=true,mode=null,yt=null,ytReady=false;
+  let bili={bvid:null,p:1,loopTimer:null};
+  let parseKind='auto';
+  let favs=new Set(JSON.parse(localStorage.getItem('ouo-v3-favs')||'[]'));
+
+  function say(m){toast.textContent=m;toast.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove('show'),1600)}
+  function fmt(s,decimal=false){if(!Number.isFinite(s))return'0:00';let h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=Math.floor(s%60),d=Math.floor((s%1)*10);let out=(h?`${h}:${String(m).padStart(2,'0')}:`:`${m}:`)+String(x).padStart(2,'0');return decimal?out+'.'+d:out}
+  function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function timeToSec(t){let p=t.trim().replace(',','.').split(':').map(Number);if(p.length===3)return p[0]*3600+p[1]*60+p[2];if(p.length===2)return p[0]*60+p[1];return Number(t)}
+  function showSlot(which){
+    ['localSlot','ytSlot','biliSlot'].forEach(id=>$(id).style.display=id===which?'block':'none');
+    $('empty').style.display='none';
+  }
+  function setNote(html){$('platformNote').innerHTML=html}
+
+  // ---------- Platform parsing ----------
+  function ytId(url){
+    try{
+      const u=new URL(url.trim());
+      if(u.hostname.includes('youtu.be'))return u.pathname.slice(1).split('/')[0];
+      if(u.pathname.startsWith('/shorts/'))return u.pathname.split('/')[2];
+      if(u.pathname.startsWith('/embed/'))return u.pathname.split('/')[2];
+      return u.searchParams.get('v');
+    }catch(e){return url.trim().match(/[A-Za-z0-9_-]{11}/)?.[0]||null}
+  }
+  function biliInfo(url){
+    const raw=url.trim();
+    const bvid=raw.match(/BV[0-9A-Za-z]{10}/i)?.[0]||null;
+    let p=1;
+    try{const u=new URL(raw);p=Math.max(1,Number(u.searchParams.get('p')||1)||1)}catch(e){}
+    return bvid?{bvid,p}:null;
+  }
+
+  $('loadUrl').onclick=()=>{
+    const raw=$('videoUrl').value.trim();
+    if(!raw)return say('先貼影片網址');
+    const bi=biliInfo(raw);
+    if(bi){loadBili(bi.bvid,bi.p,0);return}
+    const yi=ytId(raw);
+    if(yi){loadYT(yi);return}
+    say('目前只辨識 YouTube 或包含 BV 號的 Bilibili 完整網址');
+  };
+
+  // ---------- YouTube ----------
+  function loadYTApi(){
+    if(window.YT&&YT.Player){ytReady=true;return}
+    if(document.querySelector('script[data-ytapi]'))return;
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.dataset.ytapi='1';document.head.appendChild(s)
+  }
+  window.onYouTubeIframeAPIReady=()=>{ytReady=true};
+  function loadYT(id){
+    clearBiliLoop();mode='yt';showSlot('ytSlot');
+    setNote('<strong>YouTube：</strong>點字幕可精準跳句；速度與單句循環都可由這個 App 控制。');
+    const create=()=>{
+      if(yt){yt.loadVideoById(id);return}
+      yt=new YT.Player('ytPlayer',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1,rel:0},events:{onReady:()=>say('YouTube 已載入')}});
+    };
+    if(ytReady)create();else{loadYTApi();let t=setInterval(()=>{if(ytReady){clearInterval(t);create()}},100)}
+  }
+
+  // ---------- Bilibili ----------
+  function biliSrc(sec=0){
+    const t=Math.max(0,Math.floor(sec));
+    return `https://www.bilibili.com/blackboard/html5mobileplayer.html?bvid=${encodeURIComponent(bili.bvid)}&page=${bili.p}&p=${bili.p}&autoplay=1&high_quality=1&t=${t}`;
+  }
+  function loadBili(bvid,p=1,sec=0){
+    clearBiliLoop();mode='bili';bili.bvid=bvid;bili.p=p;showSlot('biliSlot');
+    biliFrame.src=biliSrc(sec);
+    setNote('<strong>Bilibili：</strong>點字幕會重新載入播放器並跳到該時間。速度請用播放器自己的「倍速」。循環為近似模式。');
+    say(sec>0?`Bilibili 跳到 ${fmt(sec)}`:'Bilibili 已載入');
+  }
+  function replayBiliCue(){
+    if(active<0||!bili.bvid)return;
+    biliFrame.src=biliSrc(cues[active].start);
+  }
+  function clearBiliLoop(){if(bili.loopTimer){clearInterval(bili.loopTimer);bili.loopTimer=null}}
+  function updateBiliLoop(){
+    clearBiliLoop();
+    if(mode!=='bili'||!loop||active<0)return;
+    const c=cues[active],duration=Math.max(900,(c.end-c.start)*1000+450);
+    bili.loopTimer=setInterval(()=>replayBiliCue(),duration);
+  }
+
+  // ---------- Local ----------
+  $('videoInput').onchange=e=>{
+    const f=e.target.files[0];if(!f)return;clearBiliLoop();mode='local';
+    if(video.src.startsWith('blob:'))URL.revokeObjectURL(video.src);
+    video.src=URL.createObjectURL(f);video.playbackRate=Number($('speed').value);showSlot('localSlot');
+    setNote('<strong>本機影片：</strong>點字幕可精準跳句；速度與循環都可控制。影片只留在你的裝置。');say('本機影片已載入');
+  };
+
+  // ---------- Subtitle parsers ----------
+  function parseSRT(txt){
+    txt=txt.replace(/\r/g,'').replace(/^WEBVTT[^\n]*\n+/i,'').trim();const out=[];
+    for(const b of txt.split(/\n{2,}/)){
+      const ls=b.split('\n').map(x=>x.trim()).filter(Boolean),k=ls.findIndex(x=>x.includes('-->'));if(k<0)continue;
+      let [a,z]=ls[k].split('-->');z=z.trim().split(/\s+/)[0];
+      const start=timeToSec(a),end=timeToSec(z),text=ls.slice(k+1).join(' ').replace(/<[^>]+>/g,'').replace(/\{\\[^}]+\}/g,'').trim();
+      if(Number.isFinite(start)&&Number.isFinite(end)&&text)out.push({start,end,text});
+    }
+    return out.sort((a,b)=>a.start-b.start)
+  }
+  function parseTimestampText(raw){
+    raw=raw.replace(/\r/g,'').trim();const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean),temp=[];
+    const timeOnly=/^(\d{1,2}:)?\d{1,2}:\d{2}(?:\.\d+)?$/;
+    const prefix=/^((?:\d{1,2}:)?\d{1,2}:\d{2}(?:\.\d+)?)\s+(.+)$/;
+    for(let i=0;i<lines.length;i++){
+      let m=lines[i].match(prefix);
+      if(m){temp.push({start:timeToSec(m[1]),text:m[2]});continue}
+      if(timeOnly.test(lines[i])){
+        const start=timeToSec(lines[i]),arr=[];i++;
+        while(i<lines.length&&!timeOnly.test(lines[i])&&!prefix.test(lines[i])){arr.push(lines[i]);i++}
+        i--;if(arr.length)temp.push({start,text:arr.join(' ')});
+      }
+    }
+    for(let i=0;i<temp.length;i++)temp[i].end=i<temp.length-1?Math.max(temp[i].start+.35,temp[i+1].start-.08):temp[i].start+4;
+    return temp.filter(x=>Number.isFinite(x.start)&&x.text)
+  }
+  function smartParse(raw){
+    if(parseKind==='srt')return parseSRT(raw);
+    if(parseKind==='timestamp')return parseTimestampText(raw);
+    if(raw.includes('-->'))return parseSRT(raw);
+    return parseTimestampText(raw)
+  }
+  $('subtitleInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;cues=parseSRT(await f.text());finishCues()};
+  $('parsePaste').onclick=()=>{cues=smartParse($('pasteBox').value);if(!cues.length)return say('沒有讀到時間碼；請保留字幕的時間');finishCues()};
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');parseKind=b.dataset.kind
+  });
+  $('demo').onclick=()=>{
+    $('pasteBox').value=`0:00
+Hey, I didn't know you were coming.
+
+0:03
+What are you doing here?
+
+0:06
+I was just about to leave.
+
+0:09
+I've been meaning to ask you about that.
+
+0:13
+That's not what I meant.`;
+    cues=parseTimestampText($('pasteBox').value);finishCues()
+  };
+
+  // ---------- Transcript UI ----------
+  function finishCues(){active=cues.length?0:-1;$('count').textContent=`${cues.length} 句`;render();if(cues.length)setActive(0,false);say(`字幕已載入：${cues.length} 句`)}
+  function render(){
+    const q=$('search').value.trim().toLowerCase();transcript.innerHTML='';
+    const list=cues.map((c,i)=>({c,i})).filter(({c})=>!q||c.text.toLowerCase().includes(q));
+    if(!list.length){transcript.innerHTML='<div class="emptyTx">沒有符合的字幕。</div>';return}
+    for(const {c,i} of list){
+      const row=document.createElement('div');row.className='cue'+(i===active?' active':'');row.dataset.i=i;
+      const tm=document.createElement('div');tm.className='time';tm.textContent=fmt(c.start);
+      const tx=document.createElement('div');tx.className='text';tx.innerHTML=esc(c.text);tx.onclick=()=>playCue(i);
+      const key=`${c.start}|${c.text}`,st=document.createElement('button');st.className='star'+(favs.has(key)?' on':'');st.textContent=favs.has(key)?'★':'☆';
+      st.onclick=e=>{e.stopPropagation();favs.has(key)?favs.delete(key):favs.add(key);localStorage.setItem('ouo-v3-favs',JSON.stringify([...favs]));render()};
+      row.append(tm,tx,st);transcript.appendChild(row)
+    }
+  }
+  $('search').oninput=render;
+  function setActive(i,scroll=true){
+    if(!cues.length)return;active=Math.max(0,Math.min(cues.length-1,i));render();
+    const c=cues[active];$('capText').textContent=c.text;$('capMeta').textContent=`${fmt(c.start,true)} → ${fmt(c.end,true)}`;$('caption').classList.toggle('show',captions);
+    if(scroll)transcript.querySelector(`[data-i="${active}"]`)?.scrollIntoView({behavior:'smooth',block:'center'});
+    updateBiliLoop()
+  }
+  function playCue(i){
+    if(!mode)return say('先載入影片');setActive(i);const c=cues[i];
+    if(mode==='local'){video.currentTime=c.start+.01;video.play()}
+    else if(mode==='yt'&&yt){yt.seekTo(c.start+.01,true);yt.playVideo()}
+    else if(mode==='bili')loadBili(bili.bvid,bili.p,c.start)
+  }
+
+  // ---------- Controls ----------
+  $('replay').onclick=()=>active>=0?playCue(active):say('先載入字幕');
+  $('prev').onclick=()=>cues.length&&playCue(Math.max(0,active-1));
+  $('next').onclick=()=>cues.length&&playCue(Math.min(cues.length-1,active+1));
+  $('loop').onclick=()=>{
+    loop=!loop;$('loop').classList.toggle('active',loop);$('loop').textContent=loop?'🔁 循環開啟':'🔁 單句循環';
+    updateBiliLoop();say(loop?(mode==='bili'?'Bilibili 近似循環已開啟':'單句循環已開啟'):'循環已關閉')
+  };
+  $('showCap').onclick=()=>{
+    captions=!captions;$('showCap').classList.toggle('active',captions);$('showCap').textContent=captions?'👁 字幕顯示':'🙈 字幕隱藏';
+    $('caption').classList.toggle('show',captions&&active>=0)
+  };
+  $('speed').onchange=()=>{
+    const s=Number($('speed').value);
+    if(mode==='local')video.playbackRate=s;
+    else if(mode==='yt'&&yt?.setPlaybackRate)yt.setPlaybackRate(s);
+    else if(mode==='bili')say('Bilibili 請直接在播放器裡調倍速')
+  };
+
+  function currentTime(){
+    if(mode==='local')return video.currentTime||0;
+    if(mode==='yt'&&yt?.getCurrentTime)return yt.getCurrentTime()||0;
+    return null
+  }
+  function seekStart(sec){
+    if(mode==='local'){video.currentTime=sec;video.play()}
+    else if(mode==='yt'&&yt){yt.seekTo(sec,true);yt.playVideo()}
+  }
+  setInterval(()=>{
+    if(active<0||!cues.length||mode==='bili'||!mode)return;
+    const t=currentTime();if(t==null)return;const c=cues[active];
+    if(loop&&t>=c.end-.05)seekStart(c.start+.01);
+    else if(!loop){
+      let idx=-1;
+      for(let i=0;i<cues.length;i++){if(t>=cues[i].start&&t<=cues[i].end+.12){idx=i;break}}
+      if(idx>=0&&idx!==active)setActive(idx,true)
+    }
+  },120);
+
+  document.addEventListener('keydown',e=>{
+    const tag=document.activeElement?.tagName?.toLowerCase();if(['input','textarea','select'].includes(tag))return;
+    if(e.key.toLowerCase()==='r')$('replay').click();
+    else if(e.key.toLowerCase()==='l')$('loop').click();
+    else if(e.key==='ArrowUp'){e.preventDefault();$('prev').click()}
+    else if(e.key==='ArrowDown'){e.preventDefault();$('next').click()}
+  });
+
+  loadYTApi();
+})();
+</script>
+</body>
+</html>
